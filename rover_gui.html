@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rover dashboard (simulated data)</title>
+  <style>
+    :root {
+      --bg: #eef0f2;
+      --panel: #fff;
+      --head: #e3e6e9;
+      --text: #1b1f23;
+      --mute: #5b646d;
+      --line: #cdd2d7;
+      --acc: #0a8f9c;
+      --ok: #2e9e3e;
+      --warn: #d98e00;
+      --bad: #d9382f;
+      --cam: #222;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #121416;
+        --panel: #1e2125;
+        --head: #2a2e33;
+        --text: #e8eaed;
+        --mute: #98a1ab;
+        --line: #353a40;
+        --acc: #39d0e0;
+        --ok: #4ec95e;
+        --warn: #f0b429;
+        --bad: #f0554c;
+        --cam: #0b0c0d
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #121416;
+      --panel: #1e2125;
+      --head: #2a2e33;
+      --text: #e8eaed;
+      --mute: #98a1ab;
+      --line: #353a40;
+      --acc: #39d0e0;
+      --ok: #4ec95e;
+      --warn: #f0b429;
+      --bad: #f0554c;
+      --cam: #0b0c0d
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line)
+    }
+
+    h1 {
+      font-size: 17px;
+      margin: 0;
+      font-weight: 650
+    }
+
+    .hb {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      color: var(--mute)
+    }
+
+    .hb label {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      cursor: pointer
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(230px, 1fr) minmax(250px, 1.1fr) minmax(280px, 1.1fr) minmax(320px, 2fr);
+      gap: 10px;
+      padding: 10px;
+      align-items: start
+    }
+
+    @media (max-width:1100px) {
+      main {
+        grid-template-columns: 1fr 1fr
+      }
+    }
+
+    @media (max-width:640px) {
+      main {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden
+    }
+
+    .card>h2 {
+      margin: 0;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--head);
+      text-align: center
+    }
+
+    .body {
+      padding: 10px
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--head);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 5px 10px;
+      cursor: pointer
+    }
+
+    button:hover {
+      border-color: var(--acc)
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--acc);
+      outline-offset: 1px
+    }
+
+    .row {
+      display: flex;
+      gap: 6px
+    }
+
+    .row>* {
+      flex: 1
+    }
+
+    .mono {
+      font-variant-numeric: tabular-nums
+    }
+
+    .big {
+      font: 600 34px/1 ui-monospace, Menlo, Consolas, monospace;
+      text-align: center;
+      padding: 8px 0;
+      letter-spacing: .04em
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse
+    }
+
+    th {
+      font-size: 12px;
+      color: var(--mute);
+      font-weight: 500;
+      text-align: left;
+      padding: 2px 4px
+    }
+
+    td {
+      padding: 2px 4px;
+      border-top: 1px solid var(--line)
+    }
+
+    td input[type=number] {
+      width: 44px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 1px 3px
+    }
+
+    td input[type=text] {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: 0;
+      padding: 3px
+    }
+
+    tr.done td {
+      background: color-mix(in srgb, var(--ok) 18%, transparent)
+    }
+
+    .bar {
+      height: 16px;
+      background: var(--head);
+      border-radius: 3px;
+      overflow: hidden
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: var(--ok);
+      transition: width .4s
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 12px;
+      background: var(--ok);
+      color: #fff
+    }
+
+    .pill.off {
+      background: var(--bad)
+    }
+
+    #stop {
+      width: 100%;
+      padding: 8px;
+      background: var(--bad);
+      color: #fff;
+      border: 0;
+      font-weight: 700
+    }
+
+    #stop.on {
+      background: var(--warn);
+      color: #000
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: center
+    }
+
+    .lbl {
+      color: var(--mute);
+      font-size: 12px
+    }
+
+    .wheel {
+      width: 26px;
+      height: 56px;
+      margin: 6px auto;
+      border-radius: 6px;
+      background: var(--mute);
+      transition: transform .3s
+    }
+
+    .gauge {
+      width: 100%;
+      max-width: 120px
+    }
+
+    .gauge path {
+      fill: none;
+      stroke-width: 9;
+      stroke-linecap: round
+    }
+
+    .gauge .t {
+      stroke: var(--head)
+    }
+
+    .gauge .v {
+      stroke: var(--acc);
+      transition: stroke-dasharray .4s
+    }
+
+    .gauge text {
+      fill: var(--text);
+      font: 600 20px system-ui;
+      text-anchor: middle
+    }
+
+    .gauge .u {
+      font-size: 11px;
+      fill: var(--mute);
+      font-weight: 400
+    }
+
+    .cam {
+      position: relative;
+      aspect-ratio: 16/9;
+      background: var(--cam);
+      display: grid;
+      place-items: center;
+      color: #9aa;
+      text-align: center;
+      padding: 10px
+    }
+
+    .cam video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover
+    }
+
+    .cam .msg {
+      position: relative;
+      z-index: 1
+    }
+
+    #map {
+      width: 100%;
+      aspect-ratio: 4/3;
+      display: block;
+      background: #2f4a33
+    }
+
+    .stale {
+      opacity: .45
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>XRI Rover Dashboard <span class="lbl">(dummy data)</span></h1>
+    <div class="hb">
+      <label><input type="checkbox" id="sim" checked> Simulated telemetry</label>
+      <label><input type="checkbox" id="conn" checked> Link up</label>
+    </div>
+  </header>
+  <main>
+    <div class="col">
+      <section class="card">
+        <h2>Tasks</h2>
+        <div class="body">
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>Task</th>
+                <th>Time</th>
+                <th>Score</th>
+              </tr>
+            </thead>
+            <tbody id="tasks"></tbody>
+          </table>
+          <div class="row" style="margin-top:8px"><button id="add">Add task</button><button id="reset">Reset
+              checks</button></div>
+          <p id="total" style="text-align:center;color:var(--ok);font-weight:600;margin:8px 0 0">Total score: 0</p>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Communication</h2>
+        <div class="body">
+          <p style="margin:0 0 8px;text-align:center"><span class="pill" id="linkpill">CONNECTED</span></p>
+          <div class="bar"><i id="linkbar" style="width:66%"></i></div>
+          <p class="mono" id="link" style="text-align:center;margin:8px 0 0">Link: -70 dBm</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <h2>Timer</h2>
+        <div class="body">
+          <div class="big" id="timer">30:00</div>
+          <div class="row"><button id="tstart">Start</button><button id="treset">Reset</button></div>
+        </div>
+      </section>
+      <button id="stop">MASTER STOP</button>
+      <section class="card">
+        <h2>Stopwatch</h2>
+        <div class="body">
+          <div class="big" id="sw">00:00:00</div>
+          <div class="row"><button id="swgo">Start</button><button id="swlap">Lap</button><button
+              id="swreset">Reset</button></div>
+          <ol id="laps" class="mono lbl" style="margin:8px 0 0;padding-left:20px"></ol>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Batteries</h2>
+        <div class="body grid2">
+          <div>
+            <div class="lbl">Battery A</div>
+            <div class="bar"><i id="ba"></i></div>
+            <div class="mono" id="va">0 V</div>
+          </div>
+          <div>
+            <div class="lbl">Battery B</div>
+            <div class="bar"><i id="bb"></i></div>
+            <div class="mono" id="vb">0 V</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <h2>IMU</h2>
+        <div class="body grid2">
+          <div>
+            <svg viewBox="0 0 120 70" width="100%" style="max-width:130px">
+              <g id="pitchg" style="transform-origin:60px 45px;transition:transform .3s">
+                <rect x="25" y="28" width="70" height="16" rx="3" fill="var(--mute)" />
+                <circle cx="35" cy="50" r="10" fill="var(--head)" stroke="var(--mute)" stroke-width="3" />
+                <circle cx="85" cy="50" r="10" fill="var(--head)" stroke="var(--mute)" stroke-width="3" />
+                <path d="M80 28 L98 12 L108 14" stroke="var(--acc)" stroke-width="4" fill="none" />
+              </g>
+            </svg>
+            <div class="mono" id="pitch">Pitch: 0°</div>
+          </div>
+          <div>
+            <svg viewBox="0 0 120 70" width="100%" style="max-width:130px">
+              <g id="rollg" style="transform-origin:60px 45px;transition:transform .3s">
+                <rect x="35" y="25" width="50" height="16" rx="3" fill="var(--mute)" />
+                <rect x="22" y="30" width="10" height="28" rx="3" fill="var(--head)" stroke="var(--mute)"
+                  stroke-width="2" />
+                <rect x="88" y="30" width="10" height="28" rx="3" fill="var(--head)" stroke="var(--mute)"
+                  stroke-width="2" />
+              </g>
+            </svg>
+            <div class="mono" id="roll">Roll: 0°</div>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Steering</h2>
+        <div class="body grid2" id="str"></div>
+      </section>
+      <section class="card">
+        <h2>Wheel speed</h2>
+        <div class="body grid2" id="spd"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <h2>Camera</h2>
+        <div class="cam" id="cam">
+          <div class="msg">No camera connected yet.<br><button id="camgo" style="margin-top:8px">Use this device’s
+              camera</button></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Map</h2>
+        <div class="body" style="padding:6px">
+          <canvas id="map" width="640" height="480"></canvas>
+          <div class="mono" style="padding:6px 4px 0">
+            <div id="lat">Lat: –</div>
+            <div id="lon">Lon: –</div>
+            <div id="tgt" class="lbl">Target: –</div>
+            <div id="dist" class="lbl">Distance: –</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const pad = n => String(n).padStart(2, "0");
+    const fmt = ms => { const s = Math.floor(ms / 1000); return pad(Math.floor(s / 60)) + ":" + pad(s % 60) };
+
+    /* ---- Tasks ---- */
+    let tasks = [["Plug in USB-C", 2, 3], ["Pick up test tube", 1, 7], ["Stand test tube upright", 1, 5], ["Close box lid", 1, 5], ["Open drawer", 2, 3], ["Flip switch", 2, 5]].map(t => ({ n: t[0], t: t[1], s: t[2], d: false }));
+    function drawTasks() {
+      $("tasks").innerHTML = "";
+      tasks.forEach((k, i) => {
+        const tr = document.createElement("tr"); tr.className = k.d ? "done" : "";
+        tr.innerHTML = `<td><input type="checkbox" ${k.d ? "checked" : ""} aria-label="Done"></td><td><input type="text" value="${k.n}"></td><td><input type="number" value="${k.t}" min="0"></td><td><input type="number" value="${k.s}" min="0"></td>`;
+        const [c, n, t, s] = tr.querySelectorAll("input");
+        c.onchange = () => { k.d = c.checked; drawTasks() };
+        n.oninput = () => k.n = n.value;
+        t.oninput = () => k.t = +t.value;
+        s.oninput = () => { k.s = +s.value; total() };
+        $("tasks").appendChild(tr);
+      }); total();
+    }
+    function total() { $("total").textContent = "Total score: " + tasks.filter(k => k.d).reduce((a, k) => a + k.s, 0) }
+    $("add").onclick = () => { tasks.push({ n: "New task", t: 1, s: 5, d: false }); drawTasks() };
+    $("reset").onclick = () => { tasks.forEach(k => k.d = false); drawTasks() };
+    drawTasks();
+
+    /* ---- Timer & stopwatch ---- */
+    let tLeft = 1800000, tRun = false, tLast = 0, swT = 0, swRun = false, swLast = 0, laps = [];
+    $("tstart").onclick = () => { tRun = !tRun; tLast = performance.now(); $("tstart").textContent = tRun ? "Pause" : "Start" };
+    $("treset").onclick = () => { tLeft = 1800000; tRun = false; $("tstart").textContent = "Start"; $("timer").textContent = fmt(tLeft) };
+    $("swgo").onclick = () => { swRun = !swRun; swLast = performance.now(); $("swgo").textContent = swRun ? "Stop" : "Start" };
+    $("swlap").onclick = () => { laps.push($("sw").textContent); $("laps").innerHTML = laps.map(l => "<li>" + l + "</li>").join("") };
+    $("swreset").onclick = () => { swT = 0; swRun = false; laps = []; $("laps").innerHTML = ""; $("swgo").textContent = "Start"; $("sw").textContent = "00:00:00" };
+    setInterval(() => {
+      const now = performance.now();
+      if (tRun) { tLeft = Math.max(0, tLeft - (now - tLast)); tLast = now; $("timer").textContent = fmt(tLeft) }
+      if (swRun) { swT += now - swLast; swLast = now; const c = Math.floor(swT / 10) % 100; $("sw").textContent = fmt(swT) + ":" + pad(c) }
+    }, 50);
+
+    /* ---- Widgets built from templates ---- */
+    const names = ["Front left", "Front right", "Rear left", "Rear right"];
+    $("str").innerHTML = names.map((n, i) => `<div><div class="wheel" id="w${i}"></div><div class="mono" id="wa${i}">0°</div><div class="lbl">${n}</div></div>`).join("");
+    $("spd").innerHTML = names.map((n, i) => `<div><svg class="gauge" viewBox="0 0 100 60"><path class="t" pathLength="100" d="M10 52 A40 40 0 0 1 90 52"/><path class="v" id="g${i}" pathLength="100" stroke-dasharray="0 100" d="M10 52 A40 40 0 0 1 90 52"/><text id="gt${i}" x="50" y="45">0</text><text class="u" x="50" y="58">rpm</text></svg><div class="lbl">${n}</div></div>`).join("");
+
+    /* ---- Camera (works if the browser allows it) ---- */
+    $("camgo").onclick = async () => {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video: true });
+        const v = document.createElement("video"); v.autoplay = true; v.muted = true; v.playsInline = true; v.srcObject = s;
+        $("cam").innerHTML = ""; $("cam").appendChild(v);
+      } catch (e) { $("cam").querySelector(".msg").innerHTML = "Camera unavailable here (" + e.name + ").<br>In your own build, point this at your stream URL." }
+    };
+
+    /* ---- Map (placeholder canvas; swap for Leaflet with local tiles) ---- */
+    const base = { lat: 38.4060, lon: -110.7920 };
+    let pos = { x: 0, y: 0 }, hd = 0.6, trail = [], tgt = { x: 120, y: 80 };
+    const M = 1.2; // px per metre
+    function drawMap() {
+      const c = $("map"), g = c.getContext("2d"), W = c.width, H = c.height, cx = W / 2, cy = H / 2;
+      g.fillStyle = "#34503a"; g.fillRect(0, 0, W, H);
+      g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = 1;
+      for (let x = -pos.x * M % 80; x < W; x += 80) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke() }
+      for (let y = pos.y * M % 80; y < H; y += 80) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke() }
+      const P = p => [cx + (p.x - pos.x) * M, cy - (p.y - pos.y) * M];
+      g.strokeStyle = "#39d0e0"; g.lineWidth = 3; g.beginPath(); trail.forEach((p, i) => { const [a, b] = P(p); i ? g.lineTo(a, b) : g.moveTo(a, b) }); g.stroke();
+      const [tx, ty] = P(tgt); g.strokeStyle = "#f0b429"; g.lineWidth = 2; g.beginPath(); g.arc(tx, ty, 9, 0, 7); g.moveTo(tx - 14, ty); g.lineTo(tx + 14, ty); g.moveTo(tx, ty - 14); g.lineTo(tx, ty + 14); g.stroke();
+      g.save(); g.translate(cx, cy); g.rotate(Math.PI / 2 - hd); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 10); g.lineTo(-8, 10); g.closePath(); g.fill(); g.restore();
+      g.fillStyle = "#fff"; g.font = "12px system-ui"; g.fillText("Placeholder map: replace with Leaflet + offline tiles", 10, H - 10);
+    }
+
+    /* ---- Simulation ---- */
+    let t0 = 0, stopped = false;
+    $("stop").onclick = () => { stopped = !stopped; $("stop").classList.toggle("on", stopped); $("stop").textContent = stopped ? "STOPPED (click to release)" : "MASTER STOP" };
+    function setGauge(i, v) { $("g" + i).setAttribute("stroke-dasharray", clamp(v / 200 * 100, 0, 100) + " 100"); $("gt" + i).textContent = Math.round(v) }
+    setInterval(() => {
+      const up = $("conn").checked, sim = $("sim").checked;
+      $("linkpill").textContent = up ? "CONNECTED" : "NO LINK"; $("linkpill").className = "pill" + (up ? "" : " off");
+      document.querySelector("main").classList.toggle("stale", !up);
+      if (!up) { $("link").textContent = "Link: no signal – showing last known data"; $("linkbar").style.width = "0%"; return }
+      if (!sim) return;
+      t0 += 0.5;
+      const dBm = Math.round(-70 + Math.sin(t0 / 5) * 8 + rnd(-2, 2));
+      $("link").textContent = "Link: " + dBm + " dBm"; $("linkbar").style.width = clamp((dBm + 100) * 2.2, 5, 100) + "%";
+      const pitch = Math.sin(t0 / 3) * 9, roll = Math.cos(t0 / 4) * 8;
+      $("pitch").textContent = "Pitch: " + pitch.toFixed(1) + "°"; $("roll").textContent = "Roll: " + roll.toFixed(1) + "°";
+      $("pitchg").style.transform = "rotate(" + (-pitch) + "deg)"; $("rollg").style.transform = "rotate(" + roll + "deg)";
+      const steer = Math.sin(t0 / 6) * 30, sa = [-steer, steer * .8, steer, -steer * .8].map(a => a + rnd(-1, 1));
+      sa.forEach((a, i) => { $("w" + i).style.transform = "rotate(" + a + "deg)"; $("wa" + i).textContent = Math.round(a) + "°" });
+      const sp = stopped ? 0 : 150 + Math.sin(t0 / 4) * 20;
+      for (let i = 0; i < 4; i++)setGauge(i, stopped ? 0 : sp + rnd(-4, 4));
+      const vA = 19 - t0 * 0.002, vB = 18.9 - t0 * 0.0025;
+      $("ba").style.width = clamp((vA - 14) / 5.4 * 100, 0, 100) + "%"; $("bb").style.width = clamp((vB - 14) / 5.4 * 100, 0, 100) + "%";
+      $("va").textContent = vA.toFixed(1) + " V"; $("vb").textContent = vB.toFixed(1) + " V";
+      if (!stopped) { hd += Math.sin(t0 / 7) * 0.08; pos.x += Math.cos(hd) * sp / 150 * 3; pos.y += Math.sin(hd) * sp / 150 * 3; trail.push({ x: pos.x, y: pos.y }); if (trail.length > 300) trail.shift() }
+      const lat = base.lat + pos.y / 111320, lon = base.lon + pos.x / (111320 * Math.cos(base.lat * Math.PI / 180));
+      const tl = base.lat + tgt.y / 111320, tn = base.lon + tgt.x / (111320 * Math.cos(base.lat * Math.PI / 180));
+      $("lat").textContent = "Lat: " + lat.toFixed(6); $("lon").textContent = "Lon: " + lon.toFixed(6);
+      $("tgt").textContent = "Target: " + tl.toFixed(6) + ", " + tn.toFixed(6);
+      const d = Math.hypot(tgt.x - pos.x, tgt.y - pos.y); $("dist").textContent = "Distance: " + d.toFixed(1) + " m";
+      if (d < 5) tgt = { x: pos.x + rnd(-150, 150), y: pos.y + rnd(-150, 150) };
+      drawMap();
+    }, 500);
+    drawMap();
+  </script>
+</body>
+
+</html>

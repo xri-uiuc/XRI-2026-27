@@ -7,353 +7,86 @@
   <title>Rover dashboard (simulated data)</title>
   <style>
     :root {
-      --bg: #eef0f2;
-      --panel: #fff;
-      --head: #e3e6e9;
-      --text: #1b1f23;
-      --mute: #5b646d;
-      --line: #cdd2d7;
-      --acc: #0a8f9c;
-      --ok: #2e9e3e;
-      --warn: #d98e00;
-      --bad: #d9382f;
-      --cam: #222;
+      --bg: #eef0f2; --panel: #fff; --head: #e3e6e9; --text: #1b1f23; --mute: #5b646d; --line: #cdd2d7;
+      --acc: #0a8f9c; --ok: #2e9e3e; --warn: #d98e00; --bad: #d9382f; --cam: #222;
       box-sizing: border-box;
       padding-top: env(safe-area-inset-top, 0px);
       padding-bottom: env(safe-area-inset-bottom, 0px)
     }
-
     @media (prefers-color-scheme:dark) {
       :root:not([data-theme="light"]) {
-        --bg: #121416;
-        --panel: #1e2125;
-        --head: #2a2e33;
-        --text: #e8eaed;
-        --mute: #98a1ab;
-        --line: #353a40;
-        --acc: #39d0e0;
-        --ok: #4ec95e;
-        --warn: #f0b429;
-        --bad: #f0554c;
-        --cam: #0b0c0d
+        --bg: #121416; --panel: #1e2125; --head: #2a2e33; --text: #e8eaed; --mute: #98a1ab; --line: #353a40;
+        --acc: #39d0e0; --ok: #4ec95e; --warn: #f0b429; --bad: #f0554c; --cam: #0b0c0d
       }
     }
-
     :root[data-theme="dark"] {
-      --bg: #121416;
-      --panel: #1e2125;
-      --head: #2a2e33;
-      --text: #e8eaed;
-      --mute: #98a1ab;
-      --line: #353a40;
-      --acc: #39d0e0;
-      --ok: #4ec95e;
-      --warn: #f0b429;
-      --bad: #f0554c;
-      --cam: #0b0c0d
+      --bg: #121416; --panel: #1e2125; --head: #2a2e33; --text: #e8eaed; --mute: #98a1ab; --line: #353a40;
+      --acc: #39d0e0; --ok: #4ec95e; --warn: #f0b429; --bad: #f0554c; --cam: #0b0c0d
     }
+    html { scroll-padding-top: env(safe-area-inset-top, 0px) }
+    * { box-sizing: border-box }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif }
+    header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line) }
+    h1 { font-size: 17px; margin: 0; font-weight: 650 }
+    .hb { display: flex; gap: 14px; align-items: center; color: var(--mute) }
+    .hb label { display: flex; gap: 6px; align-items: center; cursor: pointer }
+    main { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(250px, 1.1fr) minmax(280px, 1.1fr) minmax(320px, 2fr); gap: 10px; padding: 10px; align-items: start }
+    @media (max-width:1100px) { main { grid-template-columns: 1fr 1fr } }
+    @media (max-width:640px) { main { grid-template-columns: 1fr } }
+    .col { display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+    .card>h2 { margin: 0; padding: 6px 10px; font-size: 13px; font-weight: 600; background: var(--head); text-align: center }
+    .body { padding: 10px }
+    button { font: inherit; color: var(--text); background: var(--head); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; cursor: pointer }
+    button:hover { border-color: var(--acc) }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px }
+    .row { display: flex; gap: 6px }
+    .row>* { flex: 1 }
+    .mono { font-variant-numeric: tabular-nums }
+    .big { font: 600 34px/1 ui-monospace, Menlo, Consolas, monospace; text-align: center; padding: 8px 0; letter-spacing: .04em }
+    table { width: 100%; border-collapse: collapse }
+    th { font-size: 12px; color: var(--mute); font-weight: 500; text-align: left; padding: 2px 4px }
+    td { padding: 2px 4px; border-top: 1px solid var(--line) }
+    td input[type=number] { width: 44px; background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 1px 3px }
+    td input[type=text] { width: 100%; background: transparent; color: var(--text); border: 0; padding: 3px }
+    tr.done td { background: color-mix(in srgb, var(--ok) 18%, transparent) }
+    .bar { height: 16px; background: var(--head); border-radius: 3px; overflow: hidden }
+    .bar i { display: block; height: 100%; background: var(--ok); transition: width .4s }
+    .pill { display: inline-block; padding: 2px 10px; border-radius: 10px; font-weight: 600; font-size: 12px; background: var(--ok); color: #fff }
+    .pill.off { background: var(--bad) }
+    #stop { width: 100%; padding: 8px; background: var(--bad); color: #fff; border: 0; font-weight: 700 }
+    #stop.on { background: var(--warn); color: #000 }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: center }
+    .lbl { color: var(--mute); font-size: 12px }
+    .wheel { width: 26px; height: 56px; margin: 6px auto; border-radius: 6px; background: var(--mute); transition: transform .3s }
+    .gauge { width: 100%; max-width: 120px }
+    .gauge path { fill: none; stroke-width: 9; stroke-linecap: round }
+    .gauge .t { stroke: var(--head) }
+    .gauge .v { stroke: var(--acc); transition: stroke-dasharray .4s }
+    .gauge text { fill: var(--text); font: 600 20px system-ui; text-anchor: middle }
+    .gauge .u { font-size: 11px; fill: var(--mute); font-weight: 400 }
+    .cam { position: relative; aspect-ratio: 16/9; background: var(--cam); display: grid; place-items: center; color: #9aa; text-align: center; padding: 10px }
+    .cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+    .cam .msg { position: relative; z-index: 1 }
+    #map { width: 100%; aspect-ratio: 4/3; display: block; background: #2f4a33 }
+    .stale { opacity: .45 }
 
-    html {
-      scroll-padding-top: env(safe-area-inset-top, 0px)
-    }
-
-    * {
-      box-sizing: border-box
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
-    }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 16px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--line)
-    }
-
-    h1 {
-      font-size: 17px;
-      margin: 0;
-      font-weight: 650
-    }
-
-    .hb {
-      display: flex;
-      gap: 14px;
-      align-items: center;
-      color: var(--mute)
-    }
-
-    .hb label {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      cursor: pointer
-    }
-
-    main {
-      display: grid;
-      grid-template-columns: minmax(230px, 1fr) minmax(250px, 1.1fr) minmax(280px, 1.1fr) minmax(320px, 2fr);
-      gap: 10px;
-      padding: 10px;
-      align-items: start
-    }
-
-    @media (max-width:1100px) {
-      main {
-        grid-template-columns: 1fr 1fr
-      }
-    }
-
-    @media (max-width:640px) {
-      main {
-        grid-template-columns: 1fr
-      }
-    }
-
-    .col {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 0
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      overflow: hidden
-    }
-
-    .card>h2 {
-      margin: 0;
-      padding: 6px 10px;
-      font-size: 13px;
-      font-weight: 600;
-      background: var(--head);
-      text-align: center
-    }
-
-    .body {
-      padding: 10px
-    }
-
-    button {
-      font: inherit;
-      color: var(--text);
-      background: var(--head);
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      padding: 5px 10px;
-      cursor: pointer
-    }
-
-    button:hover {
-      border-color: var(--acc)
-    }
-
-    button:focus-visible,
-    input:focus-visible {
-      outline: 2px solid var(--acc);
-      outline-offset: 1px
-    }
-
-    .row {
-      display: flex;
-      gap: 6px
-    }
-
-    .row>* {
-      flex: 1
-    }
-
-    .mono {
-      font-variant-numeric: tabular-nums
-    }
-
-    .big {
-      font: 600 34px/1 ui-monospace, Menlo, Consolas, monospace;
-      text-align: center;
-      padding: 8px 0;
-      letter-spacing: .04em
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse
-    }
-
-    th {
-      font-size: 12px;
-      color: var(--mute);
-      font-weight: 500;
-      text-align: left;
-      padding: 2px 4px
-    }
-
-    td {
-      padding: 2px 4px;
-      border-top: 1px solid var(--line)
-    }
-
-    td input[type=number] {
-      width: 44px;
-      background: transparent;
-      color: var(--text);
-      border: 1px solid var(--line);
-      border-radius: 3px;
-      padding: 1px 3px
-    }
-
-    td input[type=text] {
-      width: 100%;
-      background: transparent;
-      color: var(--text);
-      border: 0;
-      padding: 3px
-    }
-
-    tr.done td {
-      background: color-mix(in srgb, var(--ok) 18%, transparent)
-    }
-
-    .bar {
-      height: 16px;
-      background: var(--head);
-      border-radius: 3px;
-      overflow: hidden
-    }
-
-    .bar i {
-      display: block;
-      height: 100%;
-      background: var(--ok);
-      transition: width .4s
-    }
-
-    .pill {
-      display: inline-block;
-      padding: 2px 10px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 12px;
-      background: var(--ok);
-      color: #fff
-    }
-
-    .pill.off {
-      background: var(--bad)
-    }
-
-    #stop {
-      width: 100%;
-      padding: 8px;
-      background: var(--bad);
-      color: #fff;
-      border: 0;
-      font-weight: 700
-    }
-
-    #stop.on {
-      background: var(--warn);
-      color: #000
-    }
-
-    .grid2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      text-align: center
-    }
-
-    .lbl {
-      color: var(--mute);
-      font-size: 12px
-    }
-
-    .wheel {
-      width: 26px;
-      height: 56px;
-      margin: 6px auto;
-      border-radius: 6px;
-      background: var(--mute);
-      transition: transform .3s
-    }
-
-    .gauge {
-      width: 100%;
-      max-width: 120px
-    }
-
-    .gauge path {
-      fill: none;
-      stroke-width: 9;
-      stroke-linecap: round
-    }
-
-    .gauge .t {
-      stroke: var(--head)
-    }
-
-    .gauge .v {
-      stroke: var(--acc);
-      transition: stroke-dasharray .4s
-    }
-
-    .gauge text {
-      fill: var(--text);
-      font: 600 20px system-ui;
-      text-anchor: middle
-    }
-
-    .gauge .u {
-      font-size: 11px;
-      fill: var(--mute);
-      font-weight: 400
-    }
-
-    .cam {
-      position: relative;
-      aspect-ratio: 16/9;
-      background: var(--cam);
-      display: grid;
-      place-items: center;
-      color: #9aa;
-      text-align: center;
-      padding: 10px
-    }
-
-    .cam video {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover
-    }
-
-    .cam .msg {
-      position: relative;
-      z-index: 1
-    }
-
-    #map {
-      width: 100%;
-      aspect-ratio: 4/3;
-      display: block;
-      background: #2f4a33
-    }
-
-    .stale {
-      opacity: .45
-    }
+    /* ---- Controller ---- */
+    .pad { width: 100%; max-width: 460px; display: block; margin: 0 auto }
+    .pad .shell { fill: var(--head); stroke: var(--line); stroke-width: 2 }
+    .pad .b { fill: var(--panel); stroke: var(--mute); stroke-width: 1.5; transition: fill .05s }
+    .pad .b.on { fill: var(--acc); stroke: var(--acc) }
+    .pad .fb { stroke-width: 2; stroke: var(--text); fill-opacity: .3 }
+    .pad .fb.on { fill-opacity: 1 }
+    .pad .lt { fill: var(--acc); fill-opacity: 0; stroke: var(--mute); stroke-width: 1.5 }
+    .pad .zone { fill: var(--panel); stroke: var(--mute); stroke-width: 1.5 }
+    .pad .knob { fill: var(--mute); stroke: var(--text); stroke-width: 1.5 }
+    .pad .knob.on { fill: var(--acc) }
+    .pad text { fill: var(--text); font: 700 12px system-ui; text-anchor: middle; pointer-events: none }
+    .pad text.s { font-size: 9px; fill: var(--mute); font-weight: 500 }
+    [data-k="padst"] { text-align: center; margin: 0 0 6px; word-break: break-word }
+    .padwrap { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line) }
+    .padwrap:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0 }
   </style>
 </head>
 
@@ -371,18 +104,10 @@
         <h2>Tasks</h2>
         <div class="body">
           <table>
-            <thead>
-              <tr>
-                <th></th>
-                <th>Task</th>
-                <th>Time</th>
-                <th>Score</th>
-              </tr>
-            </thead>
+            <thead><tr><th></th><th>Task</th><th>Time</th><th>Score</th></tr></thead>
             <tbody id="tasks"></tbody>
           </table>
-          <div class="row" style="margin-top:8px"><button id="add">Add task</button><button id="reset">Reset
-              checks</button></div>
+          <div class="row" style="margin-top:8px"><button id="add">Add task</button><button id="reset">Reset checks</button></div>
           <p id="total" style="text-align:center;color:var(--ok);font-weight:600;margin:8px 0 0">Total score: 0</p>
         </div>
       </section>
@@ -409,24 +134,15 @@
         <h2>Stopwatch</h2>
         <div class="body">
           <div class="big" id="sw">00:00:00</div>
-          <div class="row"><button id="swgo">Start</button><button id="swlap">Lap</button><button
-              id="swreset">Reset</button></div>
+          <div class="row"><button id="swgo">Start</button><button id="swlap">Lap</button><button id="swreset">Reset</button></div>
           <ol id="laps" class="mono lbl" style="margin:8px 0 0;padding-left:20px"></ol>
         </div>
       </section>
       <section class="card">
         <h2>Batteries</h2>
         <div class="body grid2">
-          <div>
-            <div class="lbl">Battery A</div>
-            <div class="bar"><i id="ba"></i></div>
-            <div class="mono" id="va">0 V</div>
-          </div>
-          <div>
-            <div class="lbl">Battery B</div>
-            <div class="bar"><i id="bb"></i></div>
-            <div class="mono" id="vb">0 V</div>
-          </div>
+          <div><div class="lbl">Battery A</div><div class="bar"><i id="ba"></i></div><div class="mono" id="va">0 V</div></div>
+          <div><div class="lbl">Battery B</div><div class="bar"><i id="bb"></i></div><div class="mono" id="vb">0 V</div></div>
         </div>
       </section>
     </div>
@@ -450,10 +166,8 @@
             <svg viewBox="0 0 120 70" width="100%" style="max-width:130px">
               <g id="rollg" style="transform-origin:60px 45px;transition:transform .3s">
                 <rect x="35" y="25" width="50" height="16" rx="3" fill="var(--mute)" />
-                <rect x="22" y="30" width="10" height="28" rx="3" fill="var(--head)" stroke="var(--mute)"
-                  stroke-width="2" />
-                <rect x="88" y="30" width="10" height="28" rx="3" fill="var(--head)" stroke="var(--mute)"
-                  stroke-width="2" />
+                <rect x="22" y="30" width="10" height="28" rx="3" fill="var(--head)" stroke="var(--mute)" stroke-width="2" />
+                <rect x="88" y="30" width="10" height="28" rx="3" fill="var(--head)" stroke="var(--mute)" stroke-width="2" />
               </g>
             </svg>
             <div class="mono" id="roll">Roll: 0°</div>
@@ -472,10 +186,54 @@
 
     <div class="col">
       <section class="card">
+        <h2>Controller</h2>
+        <div class="body">
+          <p id="nopad" class="lbl" style="text-align:center;margin:0">No controller detected. Press any button on it.</p>
+          <div id="pads"></div>
+          <template id="padtpl"><div class="padwrap"><p data-k="padst" class="lbl">No controller detected. Press any button on it.</p>
+          <svg class="pad" viewBox="0 0 400 270" role="img" aria-label="Xbox controller input display">
+            <rect class="lt" data-k="lt" x="85" y="6" width="55" height="26" rx="8" />
+            <rect class="lt" data-k="rt" x="260" y="6" width="55" height="26" rx="8" />
+            <text x="112" y="24" class="s">LT</text><text x="288" y="24" class="s">RT</text>
+            <rect class="b" data-b="4" x="75" y="38" width="75" height="14" rx="6" />
+            <rect class="b" data-b="5" x="250" y="38" width="75" height="14" rx="6" />
+            <text x="112" y="49" class="s">LB</text><text x="288" y="49" class="s">RB</text>
+            <path class="shell" d="M100 62 Q120 50 160 55 L240 55 Q280 50 300 62 Q350 85 372 200 Q378 252 340 252 Q312 252 292 218 Q278 198 255 198 L145 198 Q122 198 108 218 Q88 252 60 252 Q22 252 28 200 Q50 85 100 62Z" />
+            <!-- left stick -->
+            <circle class="zone" cx="108" cy="100" r="26" />
+            <circle class="knob" data-k="lk" cx="108" cy="100" r="16" data-b="10" />
+            <!-- right stick -->
+            <circle class="zone" cx="250" cy="150" r="26" />
+            <circle class="knob" data-k="rk" cx="250" cy="150" r="16" data-b="11" />
+            <!-- d-pad -->
+            <rect class="b" data-b="12" x="142" y="128" width="16" height="20" rx="2" />
+            <rect class="b" data-b="13" x="142" y="152" width="16" height="20" rx="2" />
+            <rect class="b" data-b="14" x="118" y="142" width="22" height="16" rx="2" />
+            <rect class="b" data-b="15" x="160" y="142" width="22" height="16" rx="2" />
+            <!-- centre buttons -->
+            <circle class="b" data-b="16" cx="200" cy="78" r="13" />
+            <circle class="b" data-b="8" cx="172" cy="104" r="8" />
+            <circle class="b" data-b="9" cx="228" cy="104" r="8" />
+            <text x="200" y="82" class="s">X</text>
+            <!-- face buttons -->
+            <circle class="fb" data-b="3" cx="292" cy="72" r="14" fill="#f0b429" />
+            <circle class="fb" data-b="1" cx="320" cy="100" r="14" fill="#e0443a" />
+            <circle class="fb" data-b="0" cx="292" cy="128" r="14" fill="#3fb950" />
+            <circle class="fb" data-b="2" cx="264" cy="100" r="14" fill="#3b82f6" />
+            <text x="292" y="76">Y</text><text x="320" y="104">B</text><text x="292" y="132">A</text><text x="264" y="104">X</text>
+          </svg>
+          <div class="grid2 mono" style="margin-top:8px">
+            <div><span class="lbl">Left stick</span><div data-k="lval">X 0.00  Y 0.00</div></div>
+            <div><span class="lbl">Right stick</span><div data-k="rval">X 0.00  Y 0.00</div></div>
+            <div><span class="lbl">LT</span><div data-k="ltv">0.00</div></div>
+            <div><span class="lbl">RT</span><div data-k="rtv">0.00</div></div>
+          </div></div></template>
+        </div>
+      </section>
+      <section class="card">
         <h2>Camera</h2>
         <div class="cam" id="cam">
-          <div class="msg">No camera connected yet.<br><button id="camgo" style="margin-top:8px">Use this device’s
-              camera</button></div>
+          <div class="msg">No camera connected yet.<br><button id="camgo" style="margin-top:8px">Use this device’s camera</button></div>
         </div>
       </section>
       <section class="card">
@@ -546,6 +304,37 @@
         $("cam").innerHTML = ""; $("cam").appendChild(v);
       } catch (e) { $("cam").querySelector(".msg").innerHTML = "Camera unavailable here (" + e.name + ").<br>In your own build, point this at your stream URL." }
     };
+
+    /* ---- Xbox controllers (Gamepad API, standard mapping): one display per connected pad ---- */
+    const DEAD = 0.08, STICK_PX = 12, tpl = $("padtpl"), padsEl = $("pads"), blocks = {};
+    const dz = v => Math.abs(v) < DEAD ? 0 : v;
+    function mkBlock(idx) {
+      const w = tpl.content.firstElementChild.cloneNode(true);
+      const later = Object.keys(blocks).map(Number).filter(i => i > idx).sort((x, y) => x - y)[0];
+      padsEl.insertBefore(w, later === undefined ? null : blocks[later].w);
+      const btn = {}; w.querySelectorAll("[data-b]").forEach(e => btn[e.dataset.b] = e);
+      return { w, btn, q: k => w.querySelector('[data-k="' + k + '"]') };
+    }
+    function showPad() {
+      const list = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
+      const seen = new Set(list.map(g => g.index));
+      for (const i in blocks) if (!seen.has(+i)) { blocks[i].w.remove(); delete blocks[i] }
+      $("nopad").style.display = list.length ? "none" : "";
+      list.forEach(gp => {
+        const b = blocks[gp.index] || (blocks[gp.index] = mkBlock(gp.index)), q = b.q;
+        q("padst").textContent = "Controller " + (gp.index + 1) + " (slot " + gp.index + "): " + gp.id;
+        gp.buttons.forEach((bt, i) => { const el = b.btn[i]; if (el && i !== 6 && i !== 7) el.classList.toggle("on", bt.pressed) });
+        const lt = gp.buttons[6] ? gp.buttons[6].value : 0, rt = gp.buttons[7] ? gp.buttons[7].value : 0;
+        q("lt").style.fillOpacity = lt; q("rt").style.fillOpacity = rt;
+        q("ltv").textContent = lt.toFixed(2); q("rtv").textContent = rt.toFixed(2);
+        const lx = dz(gp.axes[0] || 0), ly = dz(gp.axes[1] || 0), rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+        q("lk").setAttribute("transform", `translate(${lx * STICK_PX} ${ly * STICK_PX})`);
+        q("rk").setAttribute("transform", `translate(${rx * STICK_PX} ${ry * STICK_PX})`);
+        const f = v => (v < 0 ? "" : " ") + v.toFixed(2);
+        q("lval").textContent = `X ${f(lx)}  Y ${f(-ly)}`; q("rval").textContent = `X ${f(rx)}  Y ${f(-ry)}`;
+      });
+    }
+    (function loop() { showPad(); requestAnimationFrame(loop) })();
 
     /* ---- Map (placeholder canvas; swap for Leaflet with local tiles) ---- */
     const base = { lat: 38.4060, lon: -110.7920 };
